@@ -4,9 +4,8 @@
 I turn complex systems into clear requirements, process models and documentation.
 
 - B2B SaaS: functional requirements and REST API documentation in a regulated US domain
-- Aviation: 5 years of Boeing maintenance documentation and engineering
-- Process modeling (As-Is / To-Be), requirements traceability, Docs-as-Code
-- Studying for PMI CAPM
+- Aviation: 4+ years of Boeing maintenance documentation and engineering
+- Process modeling (As-Is / To-Be), requirements traceability, Docs-as-Code, BPMN
 
 ## Case studies
 
