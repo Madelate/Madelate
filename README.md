@@ -19,4 +19,5 @@ I turn complex systems into clear requirements, process models and documentation
 
 ## Contact
 
-<!-- Add LinkedIn and email -->
+LinkedIn: www.linkedin.com/in/olenasoviak
+Email: h.soviak@gmail.com
