@@ -1,0 +1,21 @@
+# Fictional example of an error-code catalogue.
+# One file, one section per API layer. The docs build renders these tables,
+# so nobody types error codes by hand and the same code cannot mean
+# different things in different documents without anyone noticing.
+
+public_api:
+  description: Errors returned to client systems
+  codes:
+    - { code: 0, name: NoError, message: "Request processed." }
+    - { code: 1, name: InvalidApiKey, message: "API key is missing or invalid." }
+    - { code: 2, name: ValidationFailed, message: "One or more fields are invalid. See 'field'." }
+    - { code: 3, name: ProviderUnavailable, message: "External provider cannot be reached. Retry later." }
+    - { code: 4, name: RecordNotFound, message: "No matching record was found." }
+
+provider_integration:
+  description: Internal errors between the platform and external providers (not exposed to clients)
+  codes:
+    - { code: P01, name: ProviderAuthFailed, type: technical, maps_to_public: 3 }
+    - { code: P02, name: ProviderTimeout, type: technical, maps_to_public: 3 }
+    - { code: P03, name: UnexpectedResponse, type: technical, maps_to_public: 3 }
+    - { code: P04, name: BadRequestData, type: user, maps_to_public: 2 }
