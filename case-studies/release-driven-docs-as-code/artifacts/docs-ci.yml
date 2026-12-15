@@ -1,0 +1,43 @@
+# Sample CI workflow for documentation (GitHub Actions syntax, illustrative)
+name: Docs CI
+
+on:
+  pull_request:
+    branches: [main]
+
+jobs:
+  docs-changed:
+    # API or feature PRs must include documentation changes
+    if: contains(github.event.pull_request.labels.*.name, 'api-change') || contains(github.event.pull_request.labels.*.name, 'feature')
+    runs-on: ubuntu-latest
+    steps:
+      - uses: actions/checkout@v4
+        with:
+          fetch-depth: 0
+      - name: Check that /docs or the API spec changed
+        run: |
+          CHANGED=$(git diff --name-only origin/${{ github.base_ref }}...HEAD)
+          if ! echo "$CHANGED" | grep -qE '^(docs/|openapi/)'; then
+            echo "::error::API and feature PRs must update /docs or the API spec."
+            exit 1
+          fi
+
+  check-and-build:
+    runs-on: ubuntu-latest
+    steps:
+      - uses: actions/checkout@v4
+      - name: Scan docs for data that looks personal (SSN-like numbers)
+        run: |
+          if grep -rEn '\b[0-9]{3}-[0-9]{2}-[0-9]{4}\b' docs/; then
+            echo "::error::Possible personal data in docs. Use synthetic data."
+            exit 1
+          fi
+      - name: Render error-code tables from the catalogue
+        run: python scripts/render_tables.py artifacts/error-codes.yml docs/reference/errors.md
+      - uses: actions/setup-node@v4
+        with:
+          node-version: 20
+      - name: Build docs site (fails on broken links)
+        run: |
+          npm ci
+          npm run build
