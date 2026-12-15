@@ -1,0 +1,281 @@
+<!-- Space: DOCS | Parent: Integrations | Title: Address validation integration -->
+<ac:structured-macro ac:name="info"><ac:rich-text-body><p>This page is generated from Git. Do not edit it in Confluence. To change it, open a pull request.</p></ac:rich-text-body></ac:structured-macro>
+<blockquote><p><strong>Fictional example.</strong> All names, endpoints and data are invented. This page shows how one document is written in Markdown and published to Confluence automatically.</p>
+</blockquote>
+<table>
+<thead><tr>
+<th></th>
+<th></th>
+</tr>
+</thead>
+<tbody>
+<tr>
+<td><strong>Status</strong></td>
+<td>Released</td>
+</tr>
+<tr>
+<td><strong>Owner</strong></td>
+<td>BA / Technical writer</td>
+</tr>
+<tr>
+<td><strong>Task</strong></td>
+<td>DOC-000</td>
+</tr>
+<tr>
+<td><strong>Released in</strong></td>
+<td>2.3.0</td>
+</tr>
+</tbody>
+</table>
+<h2>1. Overview</h2>
+<p>When a client creates or updates a customer record, the platform sends the customer's address to an external <strong>address validation provider</strong>. The provider returns a standardized address or an error. The platform saves the standardized address and shows a warning to the user if the address cannot be confirmed.</p>
+<p><strong>Business goal:</strong> fewer returned letters and failed deliveries caused by wrong addresses.</p>
+<h2>2. Scope</h2>
+<table>
+<thead><tr>
+<th>In scope</th>
+<th>Out of scope</th>
+</tr>
+</thead>
+<tbody>
+<tr>
+<td>US addresses</td>
+<td>Addresses outside the US</td>
+</tr>
+<tr>
+<td>Validation when a record is created or the address is changed</td>
+<td>Bulk validation of existing records</td>
+</tr>
+<tr>
+<td>Standardized address saved to the record</td>
+<td>Geocoding (latitude and longitude)</td>
+</tr>
+</tbody>
+</table>
+<h2>3. Actors</h2>
+<table>
+<thead><tr>
+<th>Actor</th>
+<th>Role</th>
+</tr>
+</thead>
+<tbody>
+<tr>
+<td>Client user</td>
+<td>Creates or edits a customer record</td>
+</tr>
+<tr>
+<td>Platform</td>
+<td>Sends the request, saves the result, shows warnings</td>
+</tr>
+<tr>
+<td>Validation provider</td>
+<td>External service that checks and standardizes the address</td>
+</tr>
+</tbody>
+</table>
+<h2>4. Workflow</h2>
+<p><ac:image ac:alt="Workflow"><ri:attachment ri:filename="address-validation-workflow.png"></ri:attachment>
+</ac:image>
+</p>
+<h2>5. Business rules</h2>
+<table>
+<thead><tr>
+<th>ID</th>
+<th>Rule</th>
+</tr>
+</thead>
+<tbody>
+<tr>
+<td>BR-1</td>
+<td>Validation runs only when <code>line1</code>, <code>city</code> or <code>postalCode</code> changes.</td>
+</tr>
+<tr>
+<td>BR-2</td>
+<td>If the provider confirms the address, the standardized version replaces the entered one.</td>
+</tr>
+<tr>
+<td>BR-3</td>
+<td>If the provider cannot confirm the address, the entered address is kept and the record gets the flag <code>addressUnconfirmed = true</code>.</td>
+</tr>
+<tr>
+<td>BR-4</td>
+<td>If the provider is unavailable, the record is saved and validation is retried later (up to 3 times).</td>
+</tr>
+</tbody>
+</table>
+<h2>6. Request</h2>
+<p><code>POST {{API_BASE_URL}}/address-validations</code></p>
+<table>
+<thead><tr>
+<th>Parameter</th>
+<th>Required</th>
+<th>Type</th>
+<th>Description</th>
+</tr>
+</thead>
+<tbody>
+<tr>
+<td><code>requestId</code></td>
+<td>Yes</td>
+<td>string</td>
+<td>Unique ID of the request.</td>
+</tr>
+<tr>
+<td><code>line1</code></td>
+<td>Yes</td>
+<td>string</td>
+<td>Street and house number.</td>
+</tr>
+<tr>
+<td><code>line2</code></td>
+<td>No</td>
+<td>string</td>
+<td>Apartment, suite or unit.</td>
+</tr>
+<tr>
+<td><code>city</code></td>
+<td>Yes</td>
+<td>string</td>
+<td>City.</td>
+</tr>
+<tr>
+<td><code>state</code></td>
+<td>Yes</td>
+<td>string</td>
+<td>Two-letter state code.</td>
+</tr>
+<tr>
+<td><code>postalCode</code></td>
+<td>Yes</td>
+<td>string</td>
+<td>5-digit ZIP code.</td>
+</tr>
+</tbody>
+</table>
+<p>Example (synthetic data):</p>
+<ac:structured-macro ac:name="code"><ac:parameter ac:name="language">json</ac:parameter>
+<ac:parameter ac:name="linenumbers">true</ac:parameter>
+<ac:plain-text-body><![CDATA[{
+  "requestId": "REQ-000001",
+  "line1": "1 sample street",
+  "city": "springfield",
+  "state": "IL",
+  "postalCode": "00000"
+}]]></ac:plain-text-body>
+</ac:structured-macro>
+<h2>7. Response</h2>
+<table>
+<thead><tr>
+<th>Field</th>
+<th>Type</th>
+<th>Description</th>
+</tr>
+</thead>
+<tbody>
+<tr>
+<td><code>requestId</code></td>
+<td>string</td>
+<td>ID from the request.</td>
+</tr>
+<tr>
+<td><code>status</code></td>
+<td>string</td>
+<td><code>CONFIRMED</code>, <code>CORRECTED</code> or <code>NOT_CONFIRMED</code>.</td>
+</tr>
+<tr>
+<td><code>address</code></td>
+<td>object</td>
+<td>Standardized address (same fields as the request).</td>
+</tr>
+<tr>
+<td><code>errorCode</code></td>
+<td>integer</td>
+<td>See section 8. <code>0</code> if there is no error.</td>
+</tr>
+</tbody>
+</table>
+<p>Example (synthetic data):</p>
+<ac:structured-macro ac:name="code"><ac:parameter ac:name="language">json</ac:parameter>
+<ac:parameter ac:name="linenumbers">true</ac:parameter>
+<ac:plain-text-body><![CDATA[{
+  "requestId": "REQ-000001",
+  "status": "CORRECTED",
+  "address": {
+    "line1": "1 Sample St",
+    "city": "Springfield",
+    "state": "IL",
+    "postalCode": "00000"
+  },
+  "errorCode": 0
+}]]></ac:plain-text-body>
+</ac:structured-macro>
+<h2>8. Error handling</h2>
+<p>Generated from <code>error-codes.yml</code> (layer <code>public_api</code>). Do not edit this table by hand.</p>
+<table>
+<thead><tr>
+<th>Code</th>
+<th>Name</th>
+<th>Message</th>
+<th>What the platform does</th>
+</tr>
+</thead>
+<tbody>
+<tr>
+<td>0</td>
+<td>NoError</td>
+<td>Request processed.</td>
+<td>Saves the result</td>
+</tr>
+<tr>
+<td>1</td>
+<td>InvalidApiKey</td>
+<td>API key is missing or invalid.</td>
+<td>Logs an alert for support</td>
+</tr>
+<tr>
+<td>2</td>
+<td>ValidationFailed</td>
+<td>One or more fields are invalid.</td>
+<td>Shows the field error to the user</td>
+</tr>
+<tr>
+<td>3</td>
+<td>ProviderUnavailable</td>
+<td>External provider cannot be reached.</td>
+<td>Retries later (BR-4)</td>
+</tr>
+<tr>
+<td>4</td>
+<td>RecordNotFound</td>
+<td>No matching record was found.</td>
+<td>Sets <code>addressUnconfirmed = true</code></td>
+</tr>
+</tbody>
+</table>
+<h2>9. Non-functional requirements</h2>
+<table>
+<thead><tr>
+<th>ID</th>
+<th>Requirement</th>
+</tr>
+</thead>
+<tbody>
+<tr>
+<td>NFR-1</td>
+<td>The provider response must arrive within 3 seconds; otherwise the request is treated as code 3.</td>
+</tr>
+<tr>
+<td>NFR-2</td>
+<td>Logs contain the request ID and error code only, never the address itself.</td>
+</tr>
+</tbody>
+</table>
+<h2>10. Acceptance criteria</h2>
+<ul>
+<li><strong>Given</strong> a user saves a record with a valid address, <strong>when</strong> the provider returns <code>CORRECTED</code>, <strong>then</strong> the standardized address is saved.</li>
+<li><strong>Given</strong> the provider returns <code>NOT_CONFIRMED</code>, <strong>when</strong> the record is saved, <strong>then</strong> the entered address is kept and <code>addressUnconfirmed = true</code>.</li>
+<li><strong>Given</strong> the provider is unavailable, <strong>when</strong> the record is saved, <strong>then</strong> the record is saved and validation is retried up to 3 times.</li>
+</ul>
+<h2>Change history</h2>
+<p>Built automatically from Git history and linked tasks.</p>

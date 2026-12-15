@@ -1,0 +1,29 @@
+# Sample GitHub Actions workflow (illustrative):
+# after a pull request is merged to main, every changed Markdown page in /docs
+# is published to Confluence with the open-source tool "mark".
+# Mark reads the Space / Parent / Title comments at the top of each .md file.
+name: Publish docs to Confluence
+
+on:
+  push:
+    branches: [main]
+    paths: ["docs/**/*.md"]
+
+jobs:
+  publish:
+    runs-on: ubuntu-latest
+    container: kovetskiy/mark:latest
+    steps:
+      - uses: actions/checkout@v4
+        with:
+          fetch-depth: 2
+      - name: Publish changed pages
+        env:
+          MARK_USER: ${{ secrets.CONFLUENCE_USER }}       # stored as GitHub secrets,
+          MARK_TOKEN: ${{ secrets.CONFLUENCE_API_TOKEN }} # never in the repository
+          MARK_URL: ${{ vars.CONFLUENCE_URL }}            # e.g. https://example.atlassian.net/wiki
+        run: |
+          for file in $(git diff --name-only HEAD~1 HEAD -- 'docs/*.md'); do
+            echo "Publishing $file"
+            mark -u "$MARK_USER" -p "$MARK_TOKEN" -b "$MARK_URL" -f "$file" || exit 1
+          done
